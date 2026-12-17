@@ -163,6 +163,8 @@ def _view(series, view_slugs, cases, scored, colors) -> str:
 
 def _chart(series, slugs, scored, colors: dict[str, str], case_count: int) -> str:
     width, height, left, right, top, bottom = 900, 320, 44, 16, 12, 28
+    # development builds come too thick and fast to plot each one: keep only the newest, if a series ends in one
+    series = {s: [r for r in series[s] if r.get("track") != "dev" or r is series[s][-1]] for s in slugs}
     # score every point on the same cases: those that all the runs shown crawled
     plotted = [r for s in slugs for r in series[s]]
     shared = set.intersection(*(set(scored[(r["run"], r["crawler"])][0]) for r in plotted))
@@ -216,7 +218,8 @@ def _chart(series, slugs, scored, colors: dict[str, str], case_count: int) -> st
             f'<p class="desc">Expectations met on the {len(shared)} of {case_count} cases that every run shown crawled'
             f'{", so newer cases don't count until older versions are re-crawled" if len(shared) < case_count else ""}. '
             'Points are placed at the date of the crawler version; '
-            'hollow points are development builds. '
+            'a hollow point is the newest development build, shown only when it is newer than the last release '
+            '(see each crawler\'s history for the rest). '
             'Hover a point for details; click it for the run report.</p>')
 
 
